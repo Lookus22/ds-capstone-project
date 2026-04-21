@@ -1,0 +1,452 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, sans-serif); }
+
+  .app { display: flex; flex-direction: column; height: 580px; background: var(--color-background-tertiary); border-radius: var(--border-radius-lg); overflow: hidden; border: 0.5px solid var(--color-border-tertiary); }
+
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); flex-shrink: 0; }
+  .topbar-logo { font-size: 13px; font-weight: 500; color: var(--color-text-primary); display: flex; align-items: center; gap: 6px; }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: #7F77DD; }
+  .topbar-project { font-size: 12px; color: var(--color-text-secondary); padding: 3px 8px; background: var(--color-background-secondary); border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); }
+  .topbar-tabs { display: flex; gap: 2px; margin-left: auto; }
+  .tab { font-size: 12px; padding: 4px 10px; border-radius: var(--border-radius-md); border: none; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
+  .tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); font-weight: 500; border: 0.5px solid var(--color-border-tertiary); }
+
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  .sidebar { width: 200px; flex-shrink: 0; background: var(--color-background-primary); border-right: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; padding: 12px 0; gap: 2px; }
+  .sidebar-section { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); padding: 8px 14px 4px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .sidebar-item { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 12px; color: var(--color-text-secondary); cursor: pointer; border-radius: 0; }
+  .sidebar-item:hover { background: var(--color-background-secondary); color: var(--color-text-primary); }
+  .sidebar-item.active { color: var(--color-text-primary); font-weight: 500; background: var(--color-background-secondary); border-left: 2px solid #7F77DD; padding-left: 12px; }
+  .sidebar-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  .content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+  .panel { display: none; flex: 1; overflow: hidden; }
+  .panel.active { display: flex; flex-direction: column; }
+
+  /* OST Panel */
+  .ost-toolbar { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); flex-shrink: 0; }
+  .ost-toolbar-label { font-size: 12px; color: var(--color-text-secondary); }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; font-weight: 500; }
+  .badge-purple { background: #EEEDFE; color: #3C3489; }
+  .badge-teal { background: #E1F5EE; color: #085041; }
+  .badge-amber { background: #FAEEDA; color: #633806; }
+  .badge-coral { background: #FAECE7; color: #4A1B0C; }
+  .btn-sm { font-size: 11px; padding: 4px 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); cursor: pointer; margin-left: auto; }
+  .btn-sm:hover { background: var(--color-background-secondary); }
+  .btn-primary-sm { font-size: 11px; padding: 4px 10px; border-radius: var(--border-radius-md); border: none; background: #7F77DD; color: #fff; cursor: pointer; }
+
+  .ost-canvas { flex: 1; overflow: auto; padding: 20px; position: relative; }
+
+  .ost-tree { display: flex; flex-direction: column; align-items: center; gap: 0; min-width: 640px; }
+
+  .ost-row { display: flex; justify-content: center; gap: 12px; position: relative; width: 100%; }
+  .ost-row-label { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); letter-spacing: 0.06em; text-transform: uppercase; position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+
+  .ost-connector-row { display: flex; justify-content: center; height: 20px; position: relative; width: 100%; }
+
+  .ost-node { border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); padding: 8px 12px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; position: relative; }
+  .ost-node:hover { border-color: var(--color-border-primary); }
+  .ost-node.selected { border-color: #7F77DD; box-shadow: 0 0 0 2px #EEEDFE; }
+  .ost-node-goal { width: 200px; text-align: center; background: #EEEDFE; border-color: #AFA9EC; }
+  .ost-node-opp { width: 150px; background: var(--color-background-primary); }
+  .ost-node-opp.high { border-color: #5DCAA5; background: #E1F5EE; }
+  .ost-node-opp.med { border-color: #F0997B; background: #FAECE7; }
+  .ost-node-sol { width: 128px; background: var(--color-background-secondary); }
+  .ost-node-assum { width: 112px; background: var(--color-background-secondary); font-style: italic; }
+
+  .ost-node-title { font-size: 11px; font-weight: 500; color: var(--color-text-primary); line-height: 1.3; }
+  .ost-node-sub { font-size: 10px; color: var(--color-text-secondary); margin-top: 3px; line-height: 1.3; }
+  .ost-node-meta { display: flex; align-items: center; gap: 4px; margin-top: 5px; flex-wrap: wrap; }
+  .ost-node-count { font-size: 9px; padding: 1px 5px; border-radius: 999px; background: var(--color-background-tertiary); color: var(--color-text-secondary); }
+
+  .priority-bar { height: 3px; border-radius: 999px; margin-top: 5px; }
+  .priority-high { background: #1D9E75; width: 85%; }
+  .priority-med { background: #D85A30; width: 55%; }
+  .priority-low { background: #888780; width: 28%; }
+
+  svg.connector-svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+
+  /* Detail panel */
+  .detail-panel { width: 220px; flex-shrink: 0; background: var(--color-background-primary); border-left: 0.5px solid var(--color-border-tertiary); display: flex; flex-direction: column; overflow: hidden; }
+  .detail-header { padding: 12px 14px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .detail-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+  .detail-sub { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .detail-body { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .detail-section-label { font-size: 10px; font-weight: 500; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .quote-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); padding: 8px 10px; }
+  .quote-text { font-size: 11px; color: var(--color-text-primary); line-height: 1.5; font-style: italic; }
+  .quote-source { font-size: 10px; color: var(--color-text-secondary); margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+  .source-dot { width: 5px; height: 5px; border-radius: 50%; background: #7F77DD; }
+  .score-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .score-label { font-size: 11px; color: var(--color-text-secondary); flex: 1; }
+  .score-bar-bg { flex: 2; height: 4px; border-radius: 999px; background: var(--color-background-tertiary); }
+  .score-bar-fill { height: 4px; border-radius: 999px; background: #7F77DD; }
+  .score-val { font-size: 11px; color: var(--color-text-secondary); min-width: 24px; text-align: right; }
+
+  /* Data panel */
+  .data-panel { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .data-section-title { font-size: 12px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 8px; }
+  .upload-zone { border: 0.5px dashed var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 20px; text-align: center; background: var(--color-background-secondary); }
+  .upload-zone-label { font-size: 12px; color: var(--color-text-secondary); }
+  .upload-zone-sub { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+  .file-list { display: flex; flex-direction: column; gap: 6px; }
+  .file-item { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--border-radius-md); background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); }
+  .file-icon { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 500; }
+  .file-icon-pdf { background: #FCEBEB; color: #A32D2D; }
+  .file-icon-csv { background: #EAF3DE; color: #3B6D11; }
+  .file-icon-txt { background: #E6F1FB; color: #185FA5; }
+  .file-name { font-size: 11px; color: var(--color-text-primary); flex: 1; }
+  .file-status { font-size: 10px; }
+  .file-status-done { color: #1D9E75; }
+  .file-status-proc { color: #BA7517; }
+
+  .cluster-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cluster-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 9px 11px; cursor: pointer; }
+  .cluster-card:hover { border-color: var(--color-border-primary); }
+  .cluster-card-title { font-size: 11px; font-weight: 500; color: var(--color-text-primary); }
+  .cluster-card-count { font-size: 10px; color: var(--color-text-secondary); margin-top: 2px; }
+  .cluster-bar { height: 3px; border-radius: 999px; margin-top: 6px; }
+
+  /* Personas panel */
+  .personas-panel { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+  .persona-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 12px 14px; cursor: pointer; }
+  .persona-card:hover { border-color: var(--color-border-primary); }
+  .persona-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .persona-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; }
+  .persona-name { font-size: 12px; font-weight: 500; color: var(--color-text-primary); }
+  .persona-role { font-size: 11px; color: var(--color-text-secondary); }
+  .persona-pains { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pain-chip { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+</style>
+
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-logo"><div class="logo-dot"></div>Discovery Lens</div>
+    <div class="topbar-project">Fintech Mobile App · Sprint 3</div>
+    <div class="topbar-tabs">
+      <button class="tab active" onclick="switchTab('ost', this)">OST</button>
+      <button class="tab" onclick="switchTab('data', this)">Data</button>
+      <button class="tab" onclick="switchTab('personas', this)">Personas</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="sidebar">
+      <div class="sidebar-section">Project</div>
+      <div class="sidebar-item active"><div class="sidebar-dot" style="background:#7F77DD"></div>Opportunity tree</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#1D9E75"></div>Prioritisation</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#D85A30"></div>Assumptions</div>
+      <div class="sidebar-section" style="margin-top:8px">Sources</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#378ADD"></div>User interviews (8)</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#639922"></div>Support tickets (142)</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#BA7517"></div>App reviews (310)</div>
+      <div class="sidebar-item"><div class="sidebar-dot" style="background:#D4537E"></div>Usability tests (5)</div>
+    </div>
+
+    <div class="content">
+      <!-- OST Panel -->
+      <div class="panel active" id="panel-ost" style="flex-direction:row">
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div class="ost-toolbar">
+            <span class="ost-toolbar-label">Goal</span>
+            <span class="badge badge-purple">Increase retention</span>
+            <span class="ost-toolbar-label" style="margin-left:8px">4 opportunities · 8 solutions</span>
+            <button class="btn-sm" onclick="sendPrompt('Suggest more solution ideas for the onboarding friction opportunity')">+ Suggest solutions ↗</button>
+          </div>
+          <div class="ost-canvas" id="ost-canvas">
+            <div class="ost-tree">
+              <!-- Goal -->
+              <div class="ost-row" style="margin-bottom:0">
+                <div class="ost-node ost-node-goal" onclick="selectNode('goal')">
+                  <div class="ost-node-title">Improve 30-day retention for new users</div>
+                  <div class="ost-node-sub">North star metric: D30 retention ≥ 45%</div>
+                </div>
+              </div>
+
+              <!-- Connector: goal → opps -->
+              <svg class="connector-svg" style="height:28px;position:relative" viewBox="0 0 640 28" preserveAspectRatio="none">
+                <line x1="320" y1="0" x2="110" y2="28" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+                <line x1="320" y1="0" x2="240" y2="28" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+                <line x1="320" y1="0" x2="400" y2="28" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+                <line x1="320" y1="0" x2="530" y2="28" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+              </svg>
+
+              <!-- Opportunities row -->
+              <div class="ost-row" id="opp-row" style="margin-bottom:0;align-items:flex-start">
+                <div class="ost-node ost-node-opp high selected" id="node-opp1" onclick="selectNode('opp1')">
+                  <div class="ost-node-title">Onboarding friction</div>
+                  <div class="ost-node-sub">Users drop at step 3 of setup</div>
+                  <div class="ost-node-meta">
+                    <span class="ost-node-count">47 mentions</span>
+                    <span class="badge badge-teal" style="font-size:9px">High</span>
+                  </div>
+                  <div class="priority-bar priority-high"></div>
+                </div>
+                <div class="ost-node ost-node-opp high" id="node-opp2" onclick="selectNode('opp2')">
+                  <div class="ost-node-title">Feature discovery</div>
+                  <div class="ost-node-sub">Core features go unnoticed</div>
+                  <div class="ost-node-meta">
+                    <span class="ost-node-count">38 mentions</span>
+                    <span class="badge badge-teal" style="font-size:9px">High</span>
+                  </div>
+                  <div class="priority-bar priority-high" style="width:72%"></div>
+                </div>
+                <div class="ost-node ost-node-opp med" id="node-opp3" onclick="selectNode('opp3')">
+                  <div class="ost-node-title">Notification fatigue</div>
+                  <div class="ost-node-sub">Push alerts feel irrelevant</div>
+                  <div class="ost-node-meta">
+                    <span class="ost-node-count">21 mentions</span>
+                    <span class="badge badge-coral" style="font-size:9px">Med</span>
+                  </div>
+                  <div class="priority-bar priority-med"></div>
+                </div>
+                <div class="ost-node ost-node-opp" id="node-opp4" onclick="selectNode('opp4')">
+                  <div class="ost-node-title">Slow load times</div>
+                  <div class="ost-node-sub">Dashboard takes 4–7s</div>
+                  <div class="ost-node-meta">
+                    <span class="ost-node-count">18 mentions</span>
+                    <span class="badge" style="font-size:9px;background:var(--color-background-secondary);color:var(--color-text-secondary)">Low</span>
+                  </div>
+                  <div class="priority-bar priority-low"></div>
+                </div>
+              </div>
+
+              <!-- Connector: opp1 → solutions -->
+              <svg class="connector-svg" style="height:24px;position:relative" viewBox="0 0 640 24" preserveAspectRatio="none">
+                <line x1="110" y1="0" x2="75" y2="24" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+                <line x1="110" y1="0" x2="148" y2="24" stroke="var(--color-border-secondary)" stroke-width="0.8"/>
+              </svg>
+
+              <!-- Solutions row (for opp1) -->
+              <div class="ost-row" style="margin-bottom:0;align-items:flex-start">
+                <div class="ost-node ost-node-sol" onclick="selectNode('sol1')" style="margin-left:0">
+                  <div class="ost-node-title">Progressive onboarding</div>
+                  <div class="ost-node-sub">Defer optional steps</div>
+                  <div class="ost-node-meta"><span class="badge badge-teal" style="font-size:9px">AI suggested</span></div>
+                </div>
+                <div class="ost-node ost-node-sol" onclick="selectNode('sol2')">
+                  <div class="ost-node-title">Skip & revisit</div>
+                  <div class="ost-node-sub">Let users skip setup</div>
+                  <div class="ost-node-meta"><span class="badge badge-purple" style="font-size:9px">PM added</span></div>
+                </div>
+                <div class="ost-node ost-node-sol" style="opacity:0.35;margin-left:40px" onclick="selectNode('sol3')">
+                  <div class="ost-node-title">Social proof nudge</div>
+                  <div class="ost-node-sub">Show peer activity</div>
+                  <div class="ost-node-meta"><span class="badge badge-teal" style="font-size:9px">AI suggested</span></div>
+                </div>
+                <div class="ost-node ost-node-sol" style="opacity:0.35" onclick="selectNode('sol4')">
+                  <div class="ost-node-title">Video walkthrough</div>
+                  <div class="ost-node-sub">30s contextual video</div>
+                  <div class="ost-node-meta"><span class="badge badge-teal" style="font-size:9px">AI suggested</span></div>
+                </div>
+              </div>
+
+              <!-- Connector: sol1 → assumptions -->
+              <svg class="connector-svg" style="height:22px;position:relative" viewBox="0 0 640 22" preserveAspectRatio="none">
+                <line x1="75" y1="0" x2="58" y2="22" stroke="var(--color-border-secondary)" stroke-width="0.8" stroke-dasharray="3 2"/>
+                <line x1="75" y1="0" x2="94" y2="22" stroke="var(--color-border-secondary)" stroke-width="0.8" stroke-dasharray="3 2"/>
+              </svg>
+
+              <!-- Assumptions row -->
+              <div class="ost-row" style="align-items:flex-start">
+                <div class="ost-node ost-node-assum" onclick="selectNode('assum1')">
+                  <div class="ost-node-title" style="font-style:italic;font-size:10px">Users will return to skipped steps</div>
+                  <div class="ost-node-meta"><span class="badge badge-amber" style="font-size:9px">Risky</span></div>
+                </div>
+                <div class="ost-node ost-node-assum" onclick="selectNode('assum2')">
+                  <div class="ost-node-title" style="font-style:italic;font-size:10px">Step 3 is the actual drop-off cause</div>
+                  <div class="ost-node-meta"><span class="badge badge-amber" style="font-size:9px">Risky</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detail / traceability panel -->
+        <div class="detail-panel" id="detail-panel">
+          <div class="detail-header">
+            <div class="detail-title" id="detail-title">Onboarding friction</div>
+            <div class="detail-sub" id="detail-sub">47 mentions across 4 sources</div>
+          </div>
+          <div class="detail-body">
+            <div>
+              <div class="detail-section-label">Priority scores</div>
+              <div class="score-row"><span class="score-label">Frequency</span><div class="score-bar-bg"><div class="score-bar-fill" style="width:85%"></div></div><span class="score-val">85</span></div>
+              <div class="score-row"><span class="score-label">Reach</span><div class="score-bar-bg"><div class="score-bar-fill" style="width:72%"></div></div><span class="score-val">72</span></div>
+              <div class="score-row"><span class="score-label">Confidence</span><div class="score-bar-bg"><div class="score-bar-fill" style="width:60%"></div></div><span class="score-val">60</span></div>
+            </div>
+            <div>
+              <div class="detail-section-label">Source quotes</div>
+              <div class="quote-card" style="margin-bottom:6px">
+                <div class="quote-text">"I gave up setting up my profile — there were too many steps before I could do anything."</div>
+                <div class="quote-source"><div class="source-dot"></div>User interview · P04 · Segment: New user</div>
+              </div>
+              <div class="quote-card" style="margin-bottom:6px">
+                <div class="quote-text">"App asks for too much info upfront. Just let me in."</div>
+                <div class="quote-source"><div class="source-dot" style="background:#639922"></div>App Store review · 2★ · Apr 2025</div>
+              </div>
+              <div class="quote-card">
+                <div class="quote-text">"User rage-tapped the back button 3× during account setup step."</div>
+                <div class="quote-source"><div class="source-dot" style="background:#D4537E"></div>Usability test · Session 2</div>
+              </div>
+            </div>
+            <div>
+              <div class="detail-section-label">JTBD framing</div>
+              <div style="font-size:11px;color:var(--color-text-secondary);line-height:1.6;background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:8px 10px;border:0.5px solid var(--color-border-tertiary)">
+                When I first open a new finance app, I want to reach my first value moment quickly, so I can decide if the product is worth my trust.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Panel -->
+      <div class="panel" id="panel-data">
+        <div class="data-panel">
+          <div>
+            <div class="data-section-title">Upload discovery data</div>
+            <div class="upload-zone">
+              <div class="upload-zone-label">Drop files here or click to upload</div>
+              <div class="upload-zone-sub">PDF, TXT, CSV, DOCX · Interviews, tickets, reviews, A/B results</div>
+            </div>
+          </div>
+          <div>
+            <div class="data-section-title">Processed files</div>
+            <div class="file-list">
+              <div class="file-item"><div class="file-icon file-icon-pdf">PDF</div><span class="file-name">user_interviews_apr25.pdf</span><span class="file-status file-status-done">✓ clustered</span></div>
+              <div class="file-item"><div class="file-icon file-icon-csv">CSV</div><span class="file-name">support_tickets_q1.csv</span><span class="file-status file-status-done">✓ clustered</span></div>
+              <div class="file-item"><div class="file-icon file-icon-txt">TXT</div><span class="file-name">app_store_reviews.txt</span><span class="file-status file-status-done">✓ clustered</span></div>
+              <div class="file-item"><div class="file-icon file-icon-csv">CSV</div><span class="file-name">ab_test_onboarding_v2.csv</span><span class="file-status file-status-proc">⟳ processing</span></div>
+            </div>
+          </div>
+          <div>
+            <div class="data-section-title">Auto-detected clusters</div>
+            <div class="cluster-grid">
+              <div class="cluster-card"><div class="cluster-card-title">Onboarding friction</div><div class="cluster-card-count">47 quotes · 4 sources</div><div class="cluster-bar" style="background:#1D9E75;width:85%"></div></div>
+              <div class="cluster-card"><div class="cluster-card-title">Feature discovery</div><div class="cluster-card-count">38 quotes · 3 sources</div><div class="cluster-bar" style="background:#1D9E75;width:72%"></div></div>
+              <div class="cluster-card"><div class="cluster-card-title">Notification fatigue</div><div class="cluster-card-count">21 quotes · 2 sources</div><div class="cluster-bar" style="background:#D85A30;width:45%"></div></div>
+              <div class="cluster-card"><div class="cluster-card-title">Slow load times</div><div class="cluster-card-count">18 quotes · 3 sources</div><div class="cluster-bar" style="background:#888780;width:32%"></div></div>
+              <div class="cluster-card"><div class="cluster-card-title">Missing export</div><div class="cluster-card-count">14 quotes · 2 sources</div><div class="cluster-bar" style="background:#888780;width:26%"></div></div>
+              <div class="cluster-card" style="border-color:#7F77DD;cursor:pointer" onclick="sendPrompt('Tell me more about what the AI detected in the clustering — any surprising themes or edge cases?')"><div class="cluster-card-title" style="color:#534AB7">+ Ask AI about clusters ↗</div><div class="cluster-card-count">Explore with Claude</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personas Panel -->
+      <div class="panel" id="panel-personas">
+        <div class="personas-panel">
+          <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:4px">3 behavioural personas detected from clustering of source metadata</div>
+          <div class="persona-card" onclick="sendPrompt('Tell me more about the Power Tracker persona and what solutions would best serve them')">
+            <div class="persona-header">
+              <div class="persona-avatar" style="background:#EEEDFE;color:#3C3489">PT</div>
+              <div><div class="persona-name">The Power Tracker</div><div class="persona-role">Highly engaged · 22% of users</div></div>
+            </div>
+            <div class="persona-pains">
+              <span class="pain-chip">Slow dashboard</span>
+              <span class="pain-chip">Wants data export</span>
+              <span class="pain-chip">Missing advanced filters</span>
+            </div>
+          </div>
+          <div class="persona-card" onclick="sendPrompt('Tell me more about the Casual Checker persona')">
+            <div class="persona-header">
+              <div class="persona-avatar" style="background:#E1F5EE;color:#085041">CC</div>
+              <div><div class="persona-name">The Casual Checker</div><div class="persona-role">Low engagement · 51% of users</div></div>
+            </div>
+            <div class="persona-pains">
+              <span class="pain-chip">Notification overload</span>
+              <span class="pain-chip">Confusing onboarding</span>
+              <span class="pain-chip">Unclear value</span>
+            </div>
+          </div>
+          <div class="persona-card" onclick="sendPrompt('What solutions would best help the Anxious Newcomer persona?')">
+            <div class="persona-header">
+              <div class="persona-avatar" style="background:#FAECE7;color:#4A1B0C">AN</div>
+              <div><div class="persona-name">The Anxious Newcomer</div><div class="persona-role">At-risk churn · 27% of users</div></div>
+            </div>
+            <div class="persona-pains">
+              <span class="pain-chip">Trust issues</span>
+              <span class="pain-chip">Setup abandonment</span>
+              <span class="pain-chip">Needs reassurance</span>
+            </div>
+          </div>
+          <button class="btn-sm" style="align-self:flex-start" onclick="sendPrompt('Can you generate a more detailed persona profile for the Anxious Newcomer, including their JTBD and ideal solution types?')">Deep-dive a persona ↗</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+}
+
+const nodeData = {
+  goal: { title: 'Product goal', sub: 'North star metric: D30 ≥ 45%', scores: [null], quotes: [] },
+  opp1: { title: 'Onboarding friction', sub: '47 mentions across 4 sources', scores: [85, 72, 60], quotes: [
+    { text: '"I gave up setting up my profile — there were too many steps before I could do anything."', source: 'User interview · P04 · New user', color: '#7F77DD' },
+    { text: '"App asks for too much info upfront. Just let me in."', source: 'App Store review · 2★ · Apr 2025', color: '#639922' },
+    { text: '"User rage-tapped the back button 3× during account setup step."', source: 'Usability test · Session 2', color: '#D4537E' }
+  ]},
+  opp2: { title: 'Feature discovery', sub: '38 mentions across 3 sources', scores: [72, 65, 70], quotes: [
+    { text: '"I had no idea the savings goal feature existed until my friend showed me."', source: 'User interview · P07 · Casual user', color: '#7F77DD' },
+    { text: '"Features are buried — took me 3 weeks to find the budget view."', source: 'Support ticket · #1042', color: '#378ADD' }
+  ]},
+  opp3: { title: 'Notification fatigue', sub: '21 mentions across 2 sources', scores: [45, 50, 55], quotes: [
+    { text: '"I get 5 notifications a day from this app and maybe 1 is useful."', source: 'App Store review · 1★ · Mar 2025', color: '#639922' }
+  ]},
+  opp4: { title: 'Slow load times', sub: '18 mentions across 3 sources', scores: [32, 40, 45], quotes: [
+    { text: '"The dashboard takes forever to load. I gave up checking it daily."', source: 'Support ticket · #0982', color: '#378ADD' }
+  ]},
+  sol1: { title: 'Progressive onboarding', sub: 'AI suggested solution', scores: [80, 65, 55], quotes: [] },
+  sol2: { title: 'Skip & revisit', sub: 'PM added solution', scores: [70, 60, 50], quotes: [] },
+  sol3: { title: 'Social proof nudge', sub: 'AI suggested solution', scores: [50, 45, 40], quotes: [] },
+  sol4: { title: 'Video walkthrough', sub: 'AI suggested solution', scores: [40, 35, 50], quotes: [] },
+  assum1: { title: 'Assumption: return to skipped steps', sub: 'Risky · needs validation', scores: [null], quotes: [] },
+  assum2: { title: 'Assumption: step 3 is cause', sub: 'Risky · needs A/B test', scores: [null], quotes: [] }
+};
+
+const scoreLabels = ['Frequency', 'Reach', 'Confidence'];
+
+function selectNode(id) {
+  document.querySelectorAll('.ost-node').forEach(n => n.classList.remove('selected'));
+  const clicked = document.getElementById('node-' + id) || event.currentTarget;
+  if (clicked) clicked.classList.add('selected');
+
+  const d = nodeData[id];
+  if (!d) return;
+  document.getElementById('detail-title').textContent = d.title;
+  document.getElementById('detail-sub').textContent = d.sub;
+
+  const body = document.querySelector('.detail-body');
+  let scoreHTML = '';
+  if (d.scores[0] !== null) {
+    scoreHTML = '<div><div class="detail-section-label">Priority scores</div>';
+    d.scores.forEach((s, i) => {
+      scoreHTML += `<div class="score-row"><span class="score-label">${scoreLabels[i]}</span><div class="score-bar-bg"><div class="score-bar-fill" style="width:${s}%"></div></div><span class="score-val">${s}</span></div>`;
+    });
+    scoreHTML += '</div>';
+  }
+
+  let quotesHTML = '';
+  if (d.quotes.length > 0) {
+    quotesHTML = '<div><div class="detail-section-label">Source quotes</div>';
+    d.quotes.forEach(q => {
+      quotesHTML += `<div class="quote-card" style="margin-bottom:6px"><div class="quote-text">"${q.text.replace(/"/g,'')}"</div><div class="quote-source"><div class="source-dot" style="background:${q.color}"></div>${q.source}</div></div>`;
+    });
+    quotesHTML += '</div>';
+  } else {
+    quotesHTML = `<div><div class="detail-section-label">Source quotes</div><div style="font-size:11px;color:var(--color-text-tertiary)">Select an opportunity to see source quotes.</div></div>`;
+  }
+
+  body.innerHTML = scoreHTML + quotesHTML;
+}
+</script>
